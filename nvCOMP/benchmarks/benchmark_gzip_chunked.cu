@@ -93,7 +93,7 @@ void run_benchmark(nvbench::state &state)
       nvcompBatchedGzipCompressOpts,
       nvcompBatchedGzipDecompressOpts,
       state,
-      nvbench::exec_tag::no_batch | nvbench::exec_tag::sync
+      nvbench::exec_tag::no_batch
     );
   }
   else

@@ -212,6 +212,9 @@ function(add_benchmark BENCHMARK_SOURCE NVCOMP_LIB_TYPE)
     ${TARGET_NAME} PROPERTIES CUDA_ARCHITECTURES "${GPU_ARCHS}" OUTPUT_NAME
                                                                 ${BARE_NAME})
 
+  target_compile_options(
+    ${TARGET_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:--expt-extended-lambda>)
+
   if(MSVC)
     target_compile_options(
       ${TARGET_NAME}
@@ -262,6 +265,7 @@ set(NVBENCH_BENCHMARKS
     benchmark_bitcomp_chunked
     benchmark_bitcomp_cpu
     benchmark_cascaded_chunked
+    benchmark_crc
     benchmark_deflate_chunked
     benchmark_gdeflate_chunked
     benchmark_gzip_chunked
@@ -273,15 +277,7 @@ set(NVBENCH_BENCHMARKS
 foreach(NVCOMP_LIB_TYPE ${NVCOMP_LINK_LIBS})
   foreach(BENCHMARK_SOURCE ${BENCHMARK_SOURCES})
     get_filename_component(BARE_NAME "${BENCHMARK_SOURCE}" NAME_WE)
-    if(BARE_NAME STREQUAL "benchmark_crc32")
-      if(TARGET CUDA::curand_static)
-        add_benchmark(${BENCHMARK_SOURCE} ${NVCOMP_LIB_TYPE} LINK_LIBRARIES
-                      CUDA::curand_static)
-      else()
-        message(
-          STATUS "Skipping CRC32 benchmark, CUDA::curand_static not found")
-      endif()
-    elseif(BARE_NAME IN_LIST NVBENCH_BENCHMARKS)
+    if(BARE_NAME IN_LIST NVBENCH_BENCHMARKS)
       add_benchmark(${BENCHMARK_SOURCE} ${NVCOMP_LIB_TYPE} LINK_LIBRARIES
                     nvbench::nvbench)
     else()

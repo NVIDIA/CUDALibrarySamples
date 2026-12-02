@@ -126,12 +126,12 @@ This folder contains examples demonstrating the usage of the nvCOMP C, C++, and 
   low_level_quickstart_example
   ```
 
-- [nvCOMP CRC32 example](nvcomp_crc32.cu)
+- [nvCOMP CRC example](nvcomp_crc.cu)
 
-  The sample demonstrates nvCOMP CRC32 calculation and validates the results against a simple CPU implementation.
+  The sample demonstrates nvCOMP CRC32 (`nvcompCRC32`) or CRC64 (`nvcompCRC64_NVME`) calculation and validates the results against a simple CPU implementation. The CRC width is selected with `-w` and defaults to 32.
 
   ```
-  nvcomp_crc32 -f <input file(s)>
+  nvcomp_crc [-w <32|64>] -f <input file(s)>
   ```
 
 - [Bitcomp Native API lossy example](bitcomp_native_lossy.cu)

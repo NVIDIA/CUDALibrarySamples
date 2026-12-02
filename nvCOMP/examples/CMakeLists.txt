@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: Copyright (c) 2020-2025 NVIDIA CORPORATION &
+# SPDX-FileCopyrightText: Copyright (c) 2020-2026 NVIDIA CORPORATION &
 # AFFILIATES. All rights reserved. SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License"); you may not
@@ -171,7 +171,7 @@ foreach(NVCOMP_LIB_TYPE ${NVCOMP_LINK_LIBS})
   # Add quickstart examples
   add_example(low_level_quickstart_example.cpp ${NVCOMP_LIB_TYPE})
   add_example(high_level_quickstart_example.cpp ${NVCOMP_LIB_TYPE})
-  add_example(nvcomp_crc32.cu ${NVCOMP_LIB_TYPE})
+  add_example(nvcomp_crc.cu ${NVCOMP_LIB_TYPE})
 
   # Bitcomp Native API example (error-bounded lossy FP compression)
   add_example(bitcomp_native_lossy.cu ${NVCOMP_LIB_TYPE})

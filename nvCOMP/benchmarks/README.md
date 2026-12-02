@@ -20,6 +20,7 @@ The following benchmarks are built on NVBench. Each executable registers separat
                         [{-s|--max-sub-chunk-count} <power-of-2 in [4, 64], or 0 for default>]
                         [{-n|--states-per-lane} {0|1|2}]
                         [{-S|--histogram-reduction-log2} {0..8}]
+                        [{-e|--enable-compaction} {0|1}]
                         [{-k|--skip-validate} {0|1}]
   ```
 
@@ -130,7 +131,8 @@ The following benchmarks are built on NVBench. Each executable registers separat
     throughput including I/O, which is useful for evaluating performance with OS I/O overheads.
 
   On Windows, only the compression benchmark is available; decompression requires
-  concurrent managed memory access which is not supported on Windows.
+  concurrent managed memory access which is not supported on Windows. For the same
+  reason, the decompression benchmark is skipped on, e.g., WSL2.
 
   ```
   benchmark_gzip_streaming  {-f|--input_file} <input_file>
@@ -139,17 +141,24 @@ The following benchmarks are built on NVBench. Each executable registers separat
                             [{-x|--duplicate_data} <num_copies>]
   ```
 
+- [CRC benchmark](benchmark_crc.cu)
+
+  The sample demonstrates the nvCOMP CRC32 and CRC64 usage and performance via nvCOMP.
+
+  ```
+  benchmark_crc [{-a|--axis} Width=<CRC32|CRC64>]
+                [{-a|--axis} BufSize[pow2]=<exponents, default: 15:30:5>]
+                [{-a|--axis} BufCount[pow2]=<exponents, default: 0:15:5>]
+                [--search-conf]
+  ```
+
+  By default, both widths are swept over buffer sizes from 32 KiB to 1 GiB and buffer counts from 1 to 32000 in steps of
+  x32, using the kernel configuration from the library heuristic. With `--search-conf` the configuration is searched
+  by benchmarking instead (much slower). Combinations that do not fit in GPU memory are skipped. See the
+  [NVBench documentation](https://github.com/NVIDIA/nvbench/blob/main/docs/cli_help_axis.md) for how to customize the
+  axes from the command line.
+
 ### Other benchmarks
-
-- [CRC32 benchmark](benchmark_crc32.cpp)
-
-  The sample demonstrates the nvCOMP CRC32 usage and performance via nvCOMP.
-
-  ```
-  benchmark_crc32 [{-o|--output} <output_file>]
-                  [{-c|--complete} # boolean flag, enabling a fine-grained sweep over the buffer range]
-                  [{-s|--storage} <selected storage size in bytes, must be a power of 2>]
-  ```
 
 - [Bitcomp CPU benchmark](benchmark_bitcomp_cpu.cu)
 
@@ -180,7 +189,7 @@ The following benchmarks are built on NVBench. Each executable registers separat
   Requires `cupy`, `numpy`, and the `nvidia.nvcomp` package.
 
   Each algorithm is benchmarked with its default options. Algorithm-specific
-  settings can be overridden via `--codec-opts`. For all supported codec options see the nvCOMP Python documentation.
+  settings can be overridden via `--codec-opts`. For all supported codec options see the nvCOMP python documentation.
 
   ```
   benchmark_python.py {-f|--input_file} <input_file>

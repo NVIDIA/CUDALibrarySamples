@@ -15,9 +15,13 @@
  * limitations under the License.
  */
 
+#include <cuda_runtime_api.h>
+
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <iostream>
+#include <limits>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -243,6 +247,17 @@ void compressStreaming(nvbench::state &state, InputMode mode, void *d_temp, size
   if (mode == InputMode::Memory)
   {
     const size_t dup = args.duplicate_count;
+#ifdef _WIN32
+    // MSVC's std::basic_stringbuf rejects buffers larger than INT_MAX (throws std::bad_alloc), so memory mode
+    // cannot hold inputs above 2 GiB on Windows. Waive instead of letting NVBench silently skip the benchmark.
+    const size_t input_bytes = fs::file_size(args.filename) * dup;
+    if (input_bytes > static_cast<size_t>(std::numeric_limits<int>::max()))
+    {
+      std::cerr << "WARNING: Input size of " << input_bytes << " bytes exceeds the " << std::numeric_limits<int>::max()
+                << " byte limit of std::stringstream on Windows. Could not run benchmark in memory mode." << std::endl;
+      std::exit(3);
+    }
+#endif
     std::string blob;
     {
       const std::vector<char> bytes = readFile(args.filename);
@@ -453,10 +468,13 @@ void run_benchmark(nvbench::state &state)
   else
   {
     size_t temp_bytes = 0;
-    benchmark_assert(
-      nvcompGzipStreamingDecompressGetTempSize(&temp_bytes) == nvcompSuccess,
-      "nvcompGzipStreamingDecompressGetTempSize failed"
-    );
+    const nvcompStatus_t status = nvcompGzipStreamingDecompressGetTempSize(&temp_bytes);
+    if (status == nvcompErrorNotSupported)
+    {
+      state.skip("Streaming decompression requires concurrent managed memory access, which this platform lacks.");
+      return;
+    }
+    benchmark_assert(status == nvcompSuccess, "nvcompGzipStreamingDecompressGetTempSize failed");
     void *d_temp = nullptr;
     CUDA_CHECK(cudaMallocSafe(&d_temp, temp_bytes));
 
@@ -525,7 +543,7 @@ std::vector<char *> parse_args(int argc, char **argv)
      [](const char *arg) {
        char *end = nullptr;
        unsigned long long val = std::strtoull(arg, &end, 10);
-       if (end == arg || *end != '\0' || val < 1 || val > static_cast<unsigned long long>(std::numeric_limits<int>::max()))
+       if (end == arg || *end != '\0')
        {
          std::cerr << "ERROR: --duplicate_data must be a non-negative integer." << std::endl;
          return false;

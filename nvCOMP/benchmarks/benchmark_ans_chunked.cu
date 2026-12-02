@@ -112,6 +112,20 @@ const std::vector<parameter_type> custom_params = {
      nvcompBatchedANSCompressOpts.histogram_reduction_log2 = static_cast<uint8_t>(shift);
      return true;
    }},
+  {"e",
+   "enable-compaction",
+   "ANS compaction: 0 (off, default) or 1 (on).",
+   "0",
+   [](const char *arg) -> bool {
+     const int enable = std::atoi(arg);
+     if (enable != 0 && enable != 1)
+     {
+       std::cerr << "ERROR: --enable-compaction must be 0 or 1, got " << enable << std::endl;
+       return false;
+     }
+     nvcompBatchedANSCompressOpts.enable_compaction = static_cast<uint8_t>(enable);
+     return true;
+   }},
   {"k",
    "skip-validate",
    "Skip per-chunk header/request checks during decompress: 0 (default) or 1 (trusted input).",
