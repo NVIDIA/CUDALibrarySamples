@@ -160,48 +160,59 @@ static Result run_gemr2d(const Options& opts, ncclComm_t comm)
 
 int main(int argc, char** argv)
 {
-    Options opts {
-        .m = 1024,
-        .n = 1024,
-        .mbA = 64,
-        .nbA = 64,
-        .mbB = 128,
-        .nbB = 128,
-        .ia = 1,
-        .ja = 1,
-        .ib = 1,
-        .jb = 1,
-        .p = 2,
-        .q = 1,
-        .grid_layout = 'c',
-        .typeA = CUDA_R_32F,
-        .typeB = CUDA_R_32F,
-    };
-
-    opts.parse(argc, argv);
-    opts.validate();
-
-    if (!((opts.typeA == CUDA_R_32F && opts.typeB == CUDA_R_32F) ||
-          (opts.typeA == CUDA_R_64F && opts.typeB == CUDA_R_64F)))
+    try
     {
-        throw std::runtime_error("The gemr2d sample doesn't support the given datatype combination");
-    }
+        Options opts {
+            .m = 1024,
+            .n = 1024,
+            .mbA = 64,
+            .nbA = 64,
+            .mbB = 128,
+            .nbB = 128,
+            .ia = 1,
+            .ja = 1,
+            .ib = 1,
+            .jb = 1,
+            .p = 2,
+            .q = 1,
+            .grid_layout = 'c',
+            .typeA = CUDA_R_32F,
+            .typeB = CUDA_R_32F,
+        };
 
-    const int nranks = opts.p * opts.q;
-    Comm comm(nranks, opts.gpus_per_process);
-    const Result result = comm.collective_launch([&](ncclComm_t nccl_comm) {
-        if (opts.typeA == CUDA_R_32F && opts.typeB == CUDA_R_32F)
+        opts.parse(argc, argv);
+        opts.validate();
+
+        if (!((opts.typeA == CUDA_R_32F && opts.typeB == CUDA_R_32F) ||
+              (opts.typeA == CUDA_R_64F && opts.typeB == CUDA_R_64F)))
         {
-            return run_gemr2d<float>(opts, nccl_comm);
+            throw std::runtime_error("The gemr2d sample doesn't support the given datatype combination");
         }
 
-        return run_gemr2d<double>(opts, nccl_comm);
-    });
+        const int nranks = opts.p * opts.q;
+        Comm comm(nranks, opts.gpus_per_process);
+        const Result result = comm.collective_launch([&](ncclComm_t nccl_comm) {
+            if (opts.typeA == CUDA_R_32F && opts.typeB == CUDA_R_32F)
+            {
+                return run_gemr2d<float>(opts, nccl_comm);
+            }
 
-    if (comm.is_root())
-    {
-        printf(status_ok(result.status) ? "[SUCCEEDED]\n" : "[FAILED]\n");
+            return run_gemr2d<double>(opts, nccl_comm);
+        });
+
+        if (comm.is_root())
+        {
+            printf(status_ok(result.status) ? "[SUCCEEDED]\n" : "[FAILED]\n");
+        }
+
+        return status_ok(result.status) ? EXIT_SUCCESS : EXIT_FAILURE;
     }
-
-    return status_ok(result.status) ? EXIT_SUCCESS : EXIT_FAILURE;
+    catch (const std::exception& e)
+    {
+        return report_sample_exception(e.what());
+    }
+    catch (...)
+    {
+        return report_sample_exception("unknown exception");
+    }
 }

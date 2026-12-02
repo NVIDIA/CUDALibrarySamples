@@ -967,7 +967,15 @@ struct Comm
         return *this;
     }
 
-    ~Comm() { finalize(); }
+    ~Comm()
+    {
+        // While an exception unwinds the stack, leave NCCL and MPI as they are, as exit() in the check macros does:
+        // the MPI launcher then ends the other ranks, which may be waiting for this one.
+        if (std::uncaught_exceptions() == 0)
+        {
+            finalize();
+        }
+    }
 
     bool is_root() const { return world_rank == 0; }
     bool is_spmg() const { return gpus_per_process > 1; }
@@ -1131,6 +1139,13 @@ struct Comm
         return global_result;
     }
 };
+
+// Reports an exception caught by a sample's main() and returns the exit code of the failed sample.
+static inline int report_sample_exception(const char* what)
+{
+    fprintf(stderr, "Error: %s\n", what);
+    return EXIT_FAILURE;
+}
 
 static inline int get_nccl_rank(ncclComm_t comm)
 {

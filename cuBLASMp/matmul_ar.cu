@@ -413,132 +413,143 @@ static Result run_matmul_ar_workers(Comm& comm, const Options& opts)
 
 int main(int argc, char** argv)
 {
-    Options opts {
-        .m = 1024,
-        .n = 1024,
-        .k = 1024,
-        .p = 1,
-        .q = 2,
-        .grid_layout = 'c',
-        .typeA = CUDA_R_16F,
-        .typeB = CUDA_R_16F,
-        .typeD = CUDA_R_16F,
-        .transA = CUBLAS_OP_T,
-        .transB = CUBLAS_OP_N,
-        .cycles = 10,
-        .warmup = 5,
-    };
+    try
+    {
+        Options opts {
+            .m = 1024,
+            .n = 1024,
+            .k = 1024,
+            .p = 1,
+            .q = 2,
+            .grid_layout = 'c',
+            .typeA = CUDA_R_16F,
+            .typeB = CUDA_R_16F,
+            .typeD = CUDA_R_16F,
+            .transA = CUBLAS_OP_T,
+            .transB = CUBLAS_OP_N,
+            .cycles = 10,
+            .warmup = 5,
+        };
 
-    opts.parse(argc, argv);
-    opts.validate();
+        opts.parse(argc, argv);
+        opts.validate();
 
-    if (opts.cycles <= 0)
-    {
-        fprintf(stderr, "Error: -cycles expects a positive integer\n");
-        return EXIT_FAILURE;
-    }
+        if (opts.cycles <= 0)
+        {
+            fprintf(stderr, "Error: -cycles expects a positive integer\n");
+            return EXIT_FAILURE;
+        }
 
-    const int nranks = opts.p * opts.q;
-    Comm comm(nranks, opts.gpus_per_process);
+        const int nranks = opts.p * opts.q;
+        Comm comm(nranks, opts.gpus_per_process);
 
-    const bool needs_fp8 = is_fp8(opts.typeA) || is_fp8(opts.typeB) || is_fp8(opts.typeD);
-    const bool needs_fp4 = is_fp4(opts.typeA) || is_fp4(opts.typeB) || is_fp4(opts.typeD);
+        const bool needs_fp8 = is_fp8(opts.typeA) || is_fp8(opts.typeB) || is_fp8(opts.typeD);
+        const bool needs_fp4 = is_fp4(opts.typeA) || is_fp4(opts.typeB) || is_fp4(opts.typeD);
 
-    const int local_device_support = local_devices_support_types(comm, needs_fp8, needs_fp4);
-    const int global_device_support = comm.allreduce_min(local_device_support);
+        const int local_device_support = local_devices_support_types(comm, needs_fp8, needs_fp4);
+        const int global_device_support = comm.allreduce_min(local_device_support);
 
-    Result result = comm.setup_succeeded ? Result {} : Result { CUBLASMP_STATUS_EXECUTION_FAILED, 0.0 };
-    if (comm.setup_succeeded && needs_fp8 && !global_device_support)
-    {
-        if (comm.is_root()) fprintf(stderr, "matmul_ar: FP8 not supported on this device, skipping\n");
-        result.status = CUBLASMP_STATUS_NOT_SUPPORTED;
-    }
-    else if (comm.setup_succeeded && needs_fp4 && !global_device_support)
-    {
-        if (comm.is_root()) fprintf(stderr, "matmul_ar: FP4 not supported on this device, skipping\n");
-        result.status = CUBLASMP_STATUS_NOT_SUPPORTED;
-    }
-    else if (opts.typeA == CUDA_R_16F && opts.typeB == CUDA_R_16F && opts.typeD == CUDA_R_16F)
-    {
-        result = run_matmul_ar_workers<__half, __half, __half>(comm, opts);
-    }
-    else if (opts.typeA == CUDA_R_16BF && opts.typeB == CUDA_R_16BF && opts.typeD == CUDA_R_16BF)
-    {
-        result = run_matmul_ar_workers<__nv_bfloat16, __nv_bfloat16, __nv_bfloat16>(comm, opts);
-    }
-    else if (opts.typeA == CUDA_R_8F_E4M3 && opts.typeB == CUDA_R_8F_E4M3 && opts.typeD == CUDA_R_8F_E4M3)
-    {
-        result = run_matmul_ar_workers<__nv_fp8_e4m3, __nv_fp8_e4m3, __nv_fp8_e4m3>(comm, opts);
-    }
-    else if (opts.typeA == CUDA_R_8F_E4M3 && opts.typeB == CUDA_R_8F_E4M3 && opts.typeD == CUDA_R_16F)
-    {
-        result = run_matmul_ar_workers<__nv_fp8_e4m3, __nv_fp8_e4m3, __half>(comm, opts);
-    }
-    else if (opts.typeA == CUDA_R_8F_E4M3 && opts.typeB == CUDA_R_8F_E4M3 && opts.typeD == CUDA_R_16BF)
-    {
-        result = run_matmul_ar_workers<__nv_fp8_e4m3, __nv_fp8_e4m3, __nv_bfloat16>(comm, opts);
-    }
-    else if (opts.typeA == CUDA_R_8F_E4M3 && opts.typeB == CUDA_R_8F_E4M3 && opts.typeD == CUDA_R_32F)
-    {
-        result = run_matmul_ar_workers<__nv_fp8_e4m3, __nv_fp8_e4m3, float>(comm, opts);
-    }
-    else if (opts.typeA == CUDA_R_8F_E4M3 && opts.typeB == CUDA_R_8F_E5M2 && opts.typeD == CUDA_R_8F_E4M3)
-    {
-        result = run_matmul_ar_workers<__nv_fp8_e4m3, __nv_fp8_e5m2, __nv_fp8_e4m3>(comm, opts);
-    }
-    else if (opts.typeA == CUDA_R_8F_E4M3 && opts.typeB == CUDA_R_8F_E5M2 && opts.typeD == CUDA_R_8F_E5M2)
-    {
-        result = run_matmul_ar_workers<__nv_fp8_e4m3, __nv_fp8_e5m2, __nv_fp8_e5m2>(comm, opts);
-    }
-    else if (opts.typeA == CUDA_R_8F_E4M3 && opts.typeB == CUDA_R_8F_E5M2 && opts.typeD == CUDA_R_16F)
-    {
-        result = run_matmul_ar_workers<__nv_fp8_e4m3, __nv_fp8_e5m2, __half>(comm, opts);
-    }
-    else if (opts.typeA == CUDA_R_8F_E4M3 && opts.typeB == CUDA_R_8F_E5M2 && opts.typeD == CUDA_R_16BF)
-    {
-        result = run_matmul_ar_workers<__nv_fp8_e4m3, __nv_fp8_e5m2, __nv_bfloat16>(comm, opts);
-    }
-    else if (opts.typeA == CUDA_R_8F_E4M3 && opts.typeB == CUDA_R_8F_E5M2 && opts.typeD == CUDA_R_32F)
-    {
-        result = run_matmul_ar_workers<__nv_fp8_e4m3, __nv_fp8_e5m2, float>(comm, opts);
-    }
-    else if (opts.typeA == CUDA_R_8F_E5M2 && opts.typeB == CUDA_R_8F_E4M3 && opts.typeD == CUDA_R_8F_E4M3)
-    {
-        result = run_matmul_ar_workers<__nv_fp8_e5m2, __nv_fp8_e4m3, __nv_fp8_e4m3>(comm, opts);
-    }
-    else if (opts.typeA == CUDA_R_8F_E5M2 && opts.typeB == CUDA_R_8F_E4M3 && opts.typeD == CUDA_R_8F_E5M2)
-    {
-        result = run_matmul_ar_workers<__nv_fp8_e5m2, __nv_fp8_e4m3, __nv_fp8_e5m2>(comm, opts);
-    }
-    else if (opts.typeA == CUDA_R_8F_E5M2 && opts.typeB == CUDA_R_8F_E4M3 && opts.typeD == CUDA_R_16F)
-    {
-        result = run_matmul_ar_workers<__nv_fp8_e5m2, __nv_fp8_e4m3, __half>(comm, opts);
-    }
-    else if (opts.typeA == CUDA_R_8F_E5M2 && opts.typeB == CUDA_R_8F_E4M3 && opts.typeD == CUDA_R_16BF)
-    {
-        result = run_matmul_ar_workers<__nv_fp8_e5m2, __nv_fp8_e4m3, __nv_bfloat16>(comm, opts);
-    }
-    else if (opts.typeA == CUDA_R_8F_E5M2 && opts.typeB == CUDA_R_8F_E4M3 && opts.typeD == CUDA_R_32F)
-    {
-        result = run_matmul_ar_workers<__nv_fp8_e5m2, __nv_fp8_e4m3, float>(comm, opts);
-    }
-    else
-    {
-        throw std::runtime_error("The matmul_ar sample doesn't support the given datatype combination");
-    }
+        Result result = comm.setup_succeeded ? Result {} : Result { CUBLASMP_STATUS_EXECUTION_FAILED, 0.0 };
+        if (comm.setup_succeeded && needs_fp8 && !global_device_support)
+        {
+            if (comm.is_root()) fprintf(stderr, "matmul_ar: FP8 not supported on this device, skipping\n");
+            result.status = CUBLASMP_STATUS_NOT_SUPPORTED;
+        }
+        else if (comm.setup_succeeded && needs_fp4 && !global_device_support)
+        {
+            if (comm.is_root()) fprintf(stderr, "matmul_ar: FP4 not supported on this device, skipping\n");
+            result.status = CUBLASMP_STATUS_NOT_SUPPORTED;
+        }
+        else if (opts.typeA == CUDA_R_16F && opts.typeB == CUDA_R_16F && opts.typeD == CUDA_R_16F)
+        {
+            result = run_matmul_ar_workers<__half, __half, __half>(comm, opts);
+        }
+        else if (opts.typeA == CUDA_R_16BF && opts.typeB == CUDA_R_16BF && opts.typeD == CUDA_R_16BF)
+        {
+            result = run_matmul_ar_workers<__nv_bfloat16, __nv_bfloat16, __nv_bfloat16>(comm, opts);
+        }
+        else if (opts.typeA == CUDA_R_8F_E4M3 && opts.typeB == CUDA_R_8F_E4M3 && opts.typeD == CUDA_R_8F_E4M3)
+        {
+            result = run_matmul_ar_workers<__nv_fp8_e4m3, __nv_fp8_e4m3, __nv_fp8_e4m3>(comm, opts);
+        }
+        else if (opts.typeA == CUDA_R_8F_E4M3 && opts.typeB == CUDA_R_8F_E4M3 && opts.typeD == CUDA_R_16F)
+        {
+            result = run_matmul_ar_workers<__nv_fp8_e4m3, __nv_fp8_e4m3, __half>(comm, opts);
+        }
+        else if (opts.typeA == CUDA_R_8F_E4M3 && opts.typeB == CUDA_R_8F_E4M3 && opts.typeD == CUDA_R_16BF)
+        {
+            result = run_matmul_ar_workers<__nv_fp8_e4m3, __nv_fp8_e4m3, __nv_bfloat16>(comm, opts);
+        }
+        else if (opts.typeA == CUDA_R_8F_E4M3 && opts.typeB == CUDA_R_8F_E4M3 && opts.typeD == CUDA_R_32F)
+        {
+            result = run_matmul_ar_workers<__nv_fp8_e4m3, __nv_fp8_e4m3, float>(comm, opts);
+        }
+        else if (opts.typeA == CUDA_R_8F_E4M3 && opts.typeB == CUDA_R_8F_E5M2 && opts.typeD == CUDA_R_8F_E4M3)
+        {
+            result = run_matmul_ar_workers<__nv_fp8_e4m3, __nv_fp8_e5m2, __nv_fp8_e4m3>(comm, opts);
+        }
+        else if (opts.typeA == CUDA_R_8F_E4M3 && opts.typeB == CUDA_R_8F_E5M2 && opts.typeD == CUDA_R_8F_E5M2)
+        {
+            result = run_matmul_ar_workers<__nv_fp8_e4m3, __nv_fp8_e5m2, __nv_fp8_e5m2>(comm, opts);
+        }
+        else if (opts.typeA == CUDA_R_8F_E4M3 && opts.typeB == CUDA_R_8F_E5M2 && opts.typeD == CUDA_R_16F)
+        {
+            result = run_matmul_ar_workers<__nv_fp8_e4m3, __nv_fp8_e5m2, __half>(comm, opts);
+        }
+        else if (opts.typeA == CUDA_R_8F_E4M3 && opts.typeB == CUDA_R_8F_E5M2 && opts.typeD == CUDA_R_16BF)
+        {
+            result = run_matmul_ar_workers<__nv_fp8_e4m3, __nv_fp8_e5m2, __nv_bfloat16>(comm, opts);
+        }
+        else if (opts.typeA == CUDA_R_8F_E4M3 && opts.typeB == CUDA_R_8F_E5M2 && opts.typeD == CUDA_R_32F)
+        {
+            result = run_matmul_ar_workers<__nv_fp8_e4m3, __nv_fp8_e5m2, float>(comm, opts);
+        }
+        else if (opts.typeA == CUDA_R_8F_E5M2 && opts.typeB == CUDA_R_8F_E4M3 && opts.typeD == CUDA_R_8F_E4M3)
+        {
+            result = run_matmul_ar_workers<__nv_fp8_e5m2, __nv_fp8_e4m3, __nv_fp8_e4m3>(comm, opts);
+        }
+        else if (opts.typeA == CUDA_R_8F_E5M2 && opts.typeB == CUDA_R_8F_E4M3 && opts.typeD == CUDA_R_8F_E5M2)
+        {
+            result = run_matmul_ar_workers<__nv_fp8_e5m2, __nv_fp8_e4m3, __nv_fp8_e5m2>(comm, opts);
+        }
+        else if (opts.typeA == CUDA_R_8F_E5M2 && opts.typeB == CUDA_R_8F_E4M3 && opts.typeD == CUDA_R_16F)
+        {
+            result = run_matmul_ar_workers<__nv_fp8_e5m2, __nv_fp8_e4m3, __half>(comm, opts);
+        }
+        else if (opts.typeA == CUDA_R_8F_E5M2 && opts.typeB == CUDA_R_8F_E4M3 && opts.typeD == CUDA_R_16BF)
+        {
+            result = run_matmul_ar_workers<__nv_fp8_e5m2, __nv_fp8_e4m3, __nv_bfloat16>(comm, opts);
+        }
+        else if (opts.typeA == CUDA_R_8F_E5M2 && opts.typeB == CUDA_R_8F_E4M3 && opts.typeD == CUDA_R_32F)
+        {
+            result = run_matmul_ar_workers<__nv_fp8_e5m2, __nv_fp8_e4m3, float>(comm, opts);
+        }
+        else
+        {
+            throw std::runtime_error("The matmul_ar sample doesn't support the given datatype combination");
+        }
 
-    if (comm.is_root() && result.status == CUBLASMP_STATUS_SUCCESS && result.elapsed > 0.0)
-    {
-        printf(
-            "Matmul + AR: %lf (s) %lf (GFlops)\n",
-            result.elapsed,
-            (2.0 * opts.m * opts.n * opts.k * 1e-9) / result.elapsed);
-    }
+        if (comm.is_root() && result.status == CUBLASMP_STATUS_SUCCESS && result.elapsed > 0.0)
+        {
+            printf(
+                "Matmul + AR: %lf (s) %lf (GFlops)\n",
+                result.elapsed,
+                (2.0 * opts.m * opts.n * opts.k * 1e-9) / result.elapsed);
+        }
 
-    if (comm.is_root())
-    {
-        printf(status_ok(result.status) ? "[SUCCEEDED]\n" : "[FAILED]\n");
-    }
+        if (comm.is_root())
+        {
+            printf(status_ok(result.status) ? "[SUCCEEDED]\n" : "[FAILED]\n");
+        }
 
-    return status_ok(result.status) ? EXIT_SUCCESS : EXIT_FAILURE;
+        return status_ok(result.status) ? EXIT_SUCCESS : EXIT_FAILURE;
+    }
+    catch (const std::exception& e)
+    {
+        return report_sample_exception(e.what());
+    }
+    catch (...)
+    {
+        return report_sample_exception("unknown exception");
+    }
 }

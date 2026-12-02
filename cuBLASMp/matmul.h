@@ -40,7 +40,7 @@ static inline cudaDataType_t cublas_scale_type(cublasComputeType_t compute_type,
         case CUBLAS_COMPUTE_32F_EMULATED_16BFX9: return CUDA_R_32F;
         case CUBLAS_COMPUTE_64F:
         case CUBLAS_COMPUTE_64F_PEDANTIC:
-#if CUBLAS_VERSION >= 130002
+#if CUBLAS_VERSION >= 130100
         case CUBLAS_COMPUTE_64F_EMULATED_FIXEDPOINT:
 #endif
             return CUDA_R_64F;
@@ -313,8 +313,7 @@ static void* gather_scale_tensor(
     int64_t full_cols,
     int nranks,
     ncclComm_t comm,
-    cudaStream_t stream,
-    int64_t local_col_chunks = 1)
+    cudaStream_t stream)
 {
     if (local_scale == nullptr || scale_mode == CUBLASMP_MATMUL_MATRIX_SCALE_SCALAR_FP32)
     {
@@ -336,9 +335,6 @@ static void* gather_scale_tensor(
 
     const size_t element_size = scale_element_size(scale_mode);
     const size_t full_scale_bytes = get_scaling_tensor_size(full_rows, full_cols, scale_mode);
-    const int64_t chunks = std::max<int64_t>(1, local_col_chunks);
-    const int64_t chunk_cols = std::max<int64_t>(1, local_cols / chunks);
-    const size_t chunk_scale_bytes = local_scale_bytes / chunks;
     std::vector<uint8_t> h_gathered(local_scale_bytes * nranks);
     std::vector<uint8_t> h_full(full_scale_bytes, 0);
     CUDA_CHECK(cudaStreamSynchronize(stream));
@@ -369,12 +365,10 @@ static void* gather_scale_tensor(
                 src_sc = (global_col - rank * local_cols) / col_block;
             }
 
-            const int64_t chunk = std::min<int64_t>((src_sc * col_block) / chunk_cols, chunks - 1);
-            const int64_t chunk_sc = (src_sc * col_block - chunk * chunk_cols) / col_block;
-            const int64_t src_element = scale_layout_offset(scale_mode, src_sr, chunk_sc, local_rows, chunk_cols);
+            const int64_t src_element = scale_layout_offset(scale_mode, src_sr, src_sc, local_rows, local_cols);
             const int64_t dst_element = scale_layout_offset(scale_mode, sr, sc, full_rows, full_cols);
             std::copy_n(
-                h_gathered.data() + rank * local_scale_bytes + chunk * chunk_scale_bytes + src_element * element_size,
+                h_gathered.data() + rank * local_scale_bytes + src_element * element_size,
                 element_size,
                 h_full.data() + dst_element * element_size);
         }
@@ -744,9 +738,8 @@ static bool check_matmul_result(
 
     void* full_a_scale =
         gather_scale_tensor(d_a_scale, a_scale_mode, a_scale_rows, a_scale_cols, a_rows, a_cols, nranks, comm, stream);
-    const int b_scale_col_chunks = (b_scale_rows * nranks == b_rows && b_scale_cols == b_cols) ? nranks : 1;
-    void* full_b_scale = gather_scale_tensor(
-        d_b_scale, b_scale_mode, b_scale_rows, b_scale_cols, b_rows, b_cols, nranks, comm, stream, b_scale_col_chunks);
+    void* full_b_scale =
+        gather_scale_tensor(d_b_scale, b_scale_mode, b_scale_rows, b_scale_cols, b_rows, b_cols, nranks, comm, stream);
     void* full_d_scale =
         gather_d_scales
             ? gather_scale_tensor(d_d_scale, d_scale_mode, d_scale_rows, d_scale_cols, m, n, nranks, comm, stream)

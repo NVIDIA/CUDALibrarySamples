@@ -10,7 +10,6 @@ This folder demonstrates cuBLASMp library API usage. Each sample is a self-conta
 
 | Sample | Description |
 |--------|-------------|
-| [tp_matmul](tp_matmul.cu) | Tensor parallelism example covering AllGather + GEMM and GEMM + ReduceScatter |
 | [matmul_ag](matmul_ag.cu) | AllGather + GEMM with configurable data types and scaling |
 | [matmul_rs](matmul_rs.cu) | GEMM + ReduceScatter with configurable data types and scaling |
 | [matmul_ar](matmul_ar.cu) | GEMM + AllReduce with configurable data types and scaling |
@@ -47,6 +46,7 @@ This folder demonstrates cuBLASMp library API usage. Each sample is a self-conta
     * [Compute Capability 8.0 ](https://developer.nvidia.com/cuda-gpus)
     * [Compute Capability 9.0 ](https://developer.nvidia.com/cuda-gpus)
     * [Compute Capability 10.0 ](https://developer.nvidia.com/cuda-gpus)
+    * [Compute Capability 10.3 ](https://developer.nvidia.com/cuda-gpus)
     * [Compute Capability 12.0 ](https://developer.nvidia.com/cuda-gpus)
 
 * CUDA 13.x
@@ -54,6 +54,7 @@ This folder demonstrates cuBLASMp library API usage. Each sample is a self-conta
     * [Compute Capability 8.0 ](https://developer.nvidia.com/cuda-gpus)
     * [Compute Capability 9.0 ](https://developer.nvidia.com/cuda-gpus)
     * [Compute Capability 10.0 ](https://developer.nvidia.com/cuda-gpus)
+    * [Compute Capability 10.3 ](https://developer.nvidia.com/cuda-gpus)
     * [Compute Capability 12.0 ](https://developer.nvidia.com/cuda-gpus)
 
 ### Documentation
@@ -105,9 +106,6 @@ mpirun -n 2 ./matmul_rs -p 1 -q 2 -typeA fp16 -typeB fp16 -typeD fp16 -transA t 
 
 # GEMM + AllReduce with FP16
 mpirun -n 2 ./matmul_ar -p 1 -q 2 -typeA fp16 -typeB fp16 -typeD fp16 -transA t -transB n
-
-# End-to-end tensor parallelism
-mpirun -n 2 ./tp_matmul -p 1 -q 2
 ```
 
 **PBLAS-style operations** (2D grid with `-p` rows and `-q` columns):

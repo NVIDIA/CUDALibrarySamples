@@ -269,7 +269,7 @@ static Result run_syr2k(const Options& opts, ncclComm_t comm)
 
     cublasComputeType_t cublas_compute_type = CUBLAS_COMPUTE_64F;
 
-#if CUBLAS_VERSION >= 130002
+#if CUBLAS_VERSION >= 130100
     cublasMpEmulationStrategy_t emulationStrategy = string_to_emulation_strategy(opts.emulationStrategy);
     if (emulationStrategy != cublasMpEmulationStrategy_t(-1))
     {
@@ -437,50 +437,64 @@ static Result run_syr2k(const Options& opts, ncclComm_t comm)
 
 int main(int argc, char* argv[])
 {
-    Options opts = { .m = 10,
-                     .n = 10,
-                     .k = 10,
-                     .mbA = 2,
-                     .nbA = 2,
-                     .mbB = 2,
-                     .nbB = 2,
-                     .mbC = 2,
-                     .nbC = 2,
-                     .ia = 3,
-                     .ja = 3,
-                     .ib = 3,
-                     .jb = 1,
-                     .ic = 1,
-                     .jc = 1,
-                     .p = 2,
-                     .q = 1,
-                     .grid_layout = 'c',
-                     .verbose = false,
-                     .cycles = 10,
-                     .warmup = 5 };
-
-    opts.parse(argc, argv);
-    opts.validate();
-
-    if (opts.cycles <= 0)
+    try
     {
-        fprintf(stderr, "Error: -cycles expects a positive integer\n");
-        return EXIT_FAILURE;
+        Options opts = { .m = 10,
+                         .n = 10,
+                         .k = 10,
+                         .mbA = 2,
+                         .nbA = 2,
+                         .mbB = 2,
+                         .nbB = 2,
+                         .mbC = 2,
+                         .nbC = 2,
+                         .ia = 3,
+                         .ja = 3,
+                         .ib = 3,
+                         .jb = 1,
+                         .ic = 1,
+                         .jc = 1,
+                         .p = 2,
+                         .q = 1,
+                         .grid_layout = 'c',
+                         .verbose = false,
+                         .cycles = 10,
+                         .warmup = 5 };
+
+        opts.parse(argc, argv);
+        opts.validate();
+
+        if (opts.cycles <= 0)
+        {
+            fprintf(stderr, "Error: -cycles expects a positive integer\n");
+            return EXIT_FAILURE;
+        }
+
+        const int nranks = opts.p * opts.q;
+        Comm comm(nranks, opts.gpus_per_process);
+        const Result result = comm.collective_launch([&](ncclComm_t nccl_comm) { return run_syr2k(opts, nccl_comm); });
+
+        if (comm.is_root() && result.status == CUBLASMP_STATUS_SUCCESS)
+        {
+            printf(
+                "Duration: %lf GFlops: %lf\n",
+                result.elapsed,
+                (2.0 * opts.n * opts.n * opts.k * 1e-9) / result.elapsed);
+        }
+
+        if (comm.is_root())
+        {
+            printf(status_ok(result.status) ? "[SUCCEEDED]\n" : "[FAILED]\n");
+        }
+
+        return status_ok(result.status) ? EXIT_SUCCESS : EXIT_FAILURE;
     }
-
-    const int nranks = opts.p * opts.q;
-    Comm comm(nranks, opts.gpus_per_process);
-    const Result result = comm.collective_launch([&](ncclComm_t nccl_comm) { return run_syr2k(opts, nccl_comm); });
-
-    if (comm.is_root() && result.status == CUBLASMP_STATUS_SUCCESS)
+    catch (const std::exception& e)
     {
-        printf("Duration: %lf GFlops: %lf\n", result.elapsed, (2.0 * opts.n * opts.n * opts.k * 1e-9) / result.elapsed);
+        return report_sample_exception(e.what());
     }
-
-    if (comm.is_root())
+    catch (...)
     {
-        printf(status_ok(result.status) ? "[SUCCEEDED]\n" : "[FAILED]\n");
+        return report_sample_exception("unknown exception");
     }
-
-    return status_ok(result.status) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

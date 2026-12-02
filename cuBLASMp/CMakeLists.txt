@@ -58,7 +58,6 @@ function(build_sample sample_name)
 endfunction(build_sample)
 
 build_sample("gemm")
-build_sample("tp_matmul")
 build_sample("matmul_ag")
 build_sample("matmul_rs")
 build_sample("matmul_ar")
