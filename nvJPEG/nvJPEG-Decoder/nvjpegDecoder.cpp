@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2019 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-FileCopyrightText: Copyright (c) 2019-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -18,7 +18,9 @@
   
 
 #include "nvjpegDecoder.h"
-#include <charconv>
+#include <cerrno>
+#include <climits>
+#include <cstdlib>
 #include <iomanip>
 
 
@@ -151,12 +153,12 @@ int write_images(std::vector<nvjpegImage_t> &iout, std::vector<int> &widths,
         if (params.fmt == NVJPEG_OUTPUT_YUY2 && widths[i] % 2)
           for (size_t row = 0; row < rows; ++row) output[offset + (row + 1) * pitch - 2] = 0;
       }
-      const std::filesystem::path input(filenames[i]);
-      auto name = std::filesystem::is_directory(params.input_dir)
-          ? input.lexically_relative(params.input_dir) : input.filename();
+      const fs::path input(filenames[i]);
+      auto name = fs::is_directory(params.input_dir)
+          ? relative_path(input, params.input_dir) : input.filename();
       name += "." + params.format_name + ".s" + std::to_string(params.scale) + ".raw";
       if (!params.reference_dir.empty()) {
-        const auto path = std::filesystem::path(params.reference_dir) / name;
+        const auto path = fs::path(params.reference_dir) / name;
         std::ifstream reference(path, std::ios::binary);
         if (!reference) throw sample_error(1, "Cannot open golden: " + path.string());
         const std::vector<unsigned char> golden((std::istreambuf_iterator<char>(reference)), {});
@@ -164,8 +166,8 @@ int write_images(std::vector<nvjpegImage_t> &iout, std::vector<int> &widths,
         if (golden != output) throw sample_error(4, "Golden mismatch: " + path.string());
       }
       if (params.write_decoded) {
-        const auto path = std::filesystem::path(params.output_dir) / name;
-        std::filesystem::create_directories(path.parent_path());
+        const auto path = fs::path(params.output_dir) / name;
+        fs::create_directories(path.parent_path());
         std::ofstream file(path, std::ios::binary);
         file.write(reinterpret_cast<const char *>(output.data()), output.size());
         file.close();
@@ -286,12 +288,14 @@ int process_images(FileNames &image_names, decode_params_t &params,
 
 
 int parse_integer(const char *value, int minimum) {
-  int result = 0;
-  const char *end = value + std::strlen(value);
-  const auto parsed = std::from_chars(value, end, result);
-  if (parsed.ec != std::errc{} || parsed.ptr != end || result < minimum)
+  // strtol instead of std::from_chars: <charconv> is missing in GCC 7.
+  char *end = nullptr;
+  errno = 0;
+  const long result = std::strtol(value, &end, 10);
+  if (end == value || *end != '\0' || errno == ERANGE || result < minimum ||
+      result > INT_MAX || std::isspace(static_cast<unsigned char>(*value)))
     throw sample_error(2, std::string("Invalid integer: ") + value);
-  return result;
+  return static_cast<int>(result);
 }
 
 int run(int argc, const char *argv[], decode_params_t &params) {
@@ -399,7 +403,7 @@ int run(int argc, const char *argv[], decode_params_t &params) {
   if (params.fmt != NVJPEG_OUTPUT_RGB && params.fmt != NVJPEG_OUTPUT_BGR &&
       params.fmt != NVJPEG_OUTPUT_RGBI && params.fmt != NVJPEG_OUTPUT_BGRI)
     params.raw_output = true;
-  if (params.write_decoded) std::filesystem::create_directories(params.output_dir);
+  if (params.write_decoded) fs::create_directories(params.output_dir);
   CHECK_CUDA(cudaSetDevice(params.dev));
 
   nvjpegDevAllocator_t dev_allocator = {&dev_malloc, &dev_free};

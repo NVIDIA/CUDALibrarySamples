@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2019 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-FileCopyrightText: Copyright (c) 2019-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -25,7 +25,31 @@
 #include <array>
 #include <cctype>
 #include <cstring>
+// Filesystem portability: GCC 7 only ships <experimental/filesystem>; GCC 8
+// ships <filesystem> but needs -lstdc++fs (see CMakeLists.txt). The code below
+// uses fs:: and relative_path() and does not care which one it got.
+#if defined(__has_include) && __has_include(<filesystem>)
 #include <filesystem>
+namespace fs = std::filesystem;
+// p expressed relative to base.
+inline fs::path relative_path(const fs::path &p, const fs::path &base)
+{
+  return p.lexically_relative(base);
+}
+#else
+#include <experimental/filesystem>
+namespace fs = std::experimental::filesystem;
+// The experimental API has no lexically_relative. Only used for files found by
+// walking base, so p always starts with base.
+inline fs::path relative_path(const fs::path &p, const fs::path &base)
+{
+  auto pi = p.begin();
+  for (auto bi = base.begin(); bi != base.end() && pi != p.end() && *pi == *bi; ++bi) ++pi;
+  fs::path rel;
+  for (; pi != p.end(); ++pi) rel /= *pi;
+  return rel;
+}
+#endif
 #include <stdexcept>
 
 #include <string.h>  // strcmpi
@@ -326,13 +350,12 @@ void release_buffers(std::vector<nvjpegImage_t> &ibuf) {
 // -----------------------------------------------------------------------------
 int readInput(const std::string &sInputPath, std::vector<std::string> &filelist)
 {
-  namespace fs = std::filesystem;
   const fs::path path(sInputPath);
   if (fs::is_regular_file(path)) {
     filelist.push_back(path.string());
   } else {
     for (const auto &entry : fs::recursive_directory_iterator(path)) {
-      if (!entry.is_regular_file()) continue;
+      if (!fs::is_regular_file(entry.status())) continue;
       auto extension = entry.path().extension().string();
       std::transform(extension.begin(), extension.end(), extension.begin(),
           [](unsigned char c) { return static_cast<char>(std::tolower(c)); });

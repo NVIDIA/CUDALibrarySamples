@@ -8,6 +8,11 @@ find_package(CUDAToolkit 13.0 REQUIRED)
 add_executable(nvjpegDecoder nvjpegDecoder.cpp)
 target_compile_features(nvjpegDecoder PRIVATE cxx_std_17)
 target_link_libraries(nvjpegDecoder PRIVATE CUDA::nvjpeg CUDA::cudart)
+# std::filesystem (or std::experimental::filesystem) lives in a separate
+# library with GCC < 9.
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 9.0)
+    target_link_libraries(nvjpegDecoder PRIVATE stdc++fs)
+endif()
 if(MSVC)
     target_compile_definitions(nvjpegDecoder PRIVATE _CRT_SECURE_NO_WARNINGS)
 endif()
