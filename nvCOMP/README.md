@@ -38,3 +38,17 @@ x86_64, aarch64
 - gcc-8 or above on aarch64 (with C++14 support)
 - gcc-9 or above on x86-64 (with C++14 support)
 - The latest nvCOMP release from the NVIDIA [developer zone](https://developer.nvidia.com/nvcomp).
+
+## Performance Results
+
+nvCOMP performance numbers are now published in this repository under [benchmarks/results/](benchmarks/results/), for nvCOMP **5.3** and **6.0** on 13 NVIDIA GPU systems (from A10 and L40 up to H200, B200, B300, GB200 and GB300) along with select CPU compression benchmarks.
+
+**What you get:** compression ratio, compression throughput and decompression throughput for ANS, Bitcomp, Cascaded, CRC32, Deflate, GDeflate, GZIP, LZ4, Snappy and Zstd, across standard datasets and chunk sizes. 
+
+**How to access them:**
+- Open the version folder ([`nvcomp_v6.0_perf`](benchmarks/results/nvcomp_v6.0_perf/), [`nvcomp_v5.3_perf`](benchmarks/results/nvcomp_v5.3_perf/)). Each contains a `README.md` (caveats, column dictionary, option glossary) and one CSV per GPU, plus a `Systems` CSV describing the test machines and a `CPU_Benchmarks` CSV.
+- The input files are described in [dataset_reference.md](benchmarks/results/dataset_reference.md).
+
+### Agent-friendly
+
+The results are designed to be queried by AI coding agents as well as people. [benchmarks/results/skill.md](benchmarks/results/skill.md) is a skill file that teaches an agent how to read and interpret the CSVs (columns, metric definitions, cross-GPU and cross-version comparisons). Give it to your agent, point it at a results folder, and ask in plain language, for example: *"Which codec has the best decompression throughput on H100 for Silesia, and what is its compression ratio?"* or *"How did LZ4 compression throughput change between nvCOMP 5.3 and 6.0 on B200?"*
