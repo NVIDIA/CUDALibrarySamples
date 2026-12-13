@@ -51,4 +51,11 @@ nvCOMP performance numbers are now published in this repository under [benchmark
 
 ### Agent-friendly
 
-The results are designed to be queried by AI coding agents as well as people. [benchmarks/results/skill.md](benchmarks/results/skill.md) is a skill file that teaches an agent how to read and interpret the CSVs (columns, metric definitions, cross-GPU and cross-version comparisons). Give it to your agent, point it at a results folder, and ask in plain language, for example: *"Which codec has the best decompression throughput on H100 for Silesia, and what is its compression ratio?"* or *"How did LZ4 compression throughput change between nvCOMP 5.3 and 6.0 on B200?"*
+The results are designed to be queried by AI coding agents as well as people. The [nvcomp-perf-results](benchmarks/results/nvcomp-perf-results/SKILL.md) skill teaches an agent how to read and interpret the CSVs. For example, to install it for Claude Code, copy the folder to `~/.claude/skills/` (or `<your-project>/.claude/skills/`):
+
+```bash
+mkdir -p ~/.claude/skills
+cp -r benchmarks/results/nvcomp-perf-results ~/.claude/skills/
+```
+
+Then run `/nvcomp-perf-results <path to a results folder>` (one path per version for comparisons) and ask in plain language, for example: *"Which codec has the best decompression throughput on H100 for Silesia, and what is its compression ratio?"* or *"How did LZ4 compression throughput change between nvCOMP 5.3 and 6.0 on B200?"*

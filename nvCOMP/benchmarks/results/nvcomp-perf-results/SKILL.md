@@ -1,6 +1,6 @@
 ---
 name: nvcomp-perf-results
-description: How to query and interpret the nvCOMP performance results (one folder per nvCOMP version: a README.md plus one CSV per GPU and one for the CPU benchmarks). Use when answering questions about nvCOMP compression ratio, compression/decompression throughput, GPU or CPU comparisons, or differences between nvCOMP versions.
+description: "How to query and interpret the nvCOMP performance results (one folder per nvCOMP version: a README.md plus one CSV per GPU and one for the CPU benchmarks). Use when answering questions about nvCOMP compression ratio, compression/decompression throughput, GPU or CPU comparisons, or differences between nvCOMP versions."
 ---
 
 # nvCOMP performance results

@@ -4,7 +4,7 @@
 **Generated:** 2026-12-09 16:54  
 **GPU systems (one CSV file each):** B200_192GB_HBM3e, B300_288GB_HBM3e, GB200_NVL4, GB300, H200_141GB_HBM3e, H20, H100_NVL, H100_PCIe, A100-SXM4-80GB, RTX_PRO_6000_Blackwell_Server, L40S, L40, A10  
 **Total benchmark rows:** 9069  
-**Agent guide:** See [skill.md](../skill.md) (distributed with these files) for how to query and interpret them.  
+**Agent guide:** See [SKILL.md](../nvcomp-perf-results/SKILL.md) (distributed with these files) for how to query and interpret them.  
 
 ## Caveats
 
