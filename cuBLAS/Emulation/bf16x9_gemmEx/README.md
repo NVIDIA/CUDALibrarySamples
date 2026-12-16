@@ -63,7 +63,7 @@ $ Open cublas_examples.sln project in Visual Studio and build
 
 # Usage
 ```
-$  ./cublas_GemmEx_example
+$  ./cublas_bf16x9_GemmEx_example
 ```
 
 Sample example output:

@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -48,12 +48,19 @@ endif()
 # ----------------------------------------------------------------------------
 # Emulated GEMM requires cuBLAS 13.0u2 or newer
 # ----------------------------------------------------------------------------
-find_package(CUDAToolkit 13.0.2 REQUIRED COMPONENTS cublas cudart)
+if(NOT CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    find_package(CUDAToolkit 13.0.2 QUIET COMPONENTS cublas cudart)
+    find_package(BLAS QUIET)
 
-# ----------------------------------------------------------------------------
-# BLAS discovery
-# ----------------------------------------------------------------------------
-find_package(BLAS REQUIRED)
+    if(NOT CUDAToolkit_FOUND OR NOT BLAS_FOUND)
+        message(STATUS
+            "Skipping gemm_grading: requires CUDA Toolkit >= 13.0.2 and CPU BLAS")
+        return()
+    endif()
+else()
+    find_package(CUDAToolkit 13.0.2 REQUIRED COMPONENTS cublas cudart)
+    find_package(BLAS REQUIRED)
+endif()
 
 # ----------------------------------------------------------------------------
 # Targets

@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: Copyright (c) 2024 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-FileCopyrightText: Copyright (c) 2024-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -61,7 +61,7 @@ set(CMAKE_CUDA_FLAGS_DEBUG "${CMAKE_CUDA_FLAGS} -O0 -g -lineinfo")
 # ##########################################
 include(../../cmake/cublas_example.cmake)
 
-include_directories("${CMAKE_SOURCE_DIR}/../../utils")
+include_directories("${CMAKE_CURRENT_SOURCE_DIR}/../../utils")
 
 add_cublas_example(cublas_examples "cublas_${ROUTINE}_example" cublas_${ROUTINE}_example.cu)
 

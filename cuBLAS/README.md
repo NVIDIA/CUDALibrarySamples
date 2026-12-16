@@ -6,6 +6,24 @@ This folder demonstrates cuBLAS APIs usage.
 
 [cuBLAS API Documentation](https://docs.nvidia.com/cuda/cublas/index.html)
 
+## Build all cuBLAS samples
+
+From the repository root:
+
+```sh
+cmake -S cuBLAS -B build/cuBLAS
+cmake --build build/cuBLAS --parallel
+```
+
+This builds the Level-1, Level-2, Level-3, Extensions and Emulation API
+examples. See each sample's README for its toolkit and GPU requirements.
+Each sample can still be configured and built separately.
+
+The GEMM grading examples require a CPU BLAS library and CUDA Toolkit
+13.0.2 or newer. The parent build skips them with a status message if either
+dependency is unavailable. Standalone builds retain the required dependency
+checks and fail if these requirements are not met.
+
 ## cuBLAS Samples
 
 ##### cuBLAS Level 1
