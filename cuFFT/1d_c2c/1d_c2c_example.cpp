@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2020 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-FileCopyrightText: Copyright (c) 2020-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -64,6 +64,7 @@ int main(int argc, char *argv[]) {
 
     // Normalize the data
     scaling_kernel<<<1, 128, 0, stream>>>(d_data, element_count, 1.f/fft_size);
+    CUDA_RT_CALL(cudaGetLastError());
 
     // The original data should be recovered after Forward FFT, normalization and inverse FFT
     CUFFT_CALL(cufftExecC2C(plan, d_data, d_data, CUFFT_INVERSE));

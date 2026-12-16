@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: Copyright (c) 1993-2021 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-FileCopyrightText: Copyright (c) 1993-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -36,7 +36,7 @@ if(CMAKE_CUDA_ARCHITECTURES LESS 75)
   set(CMAKE_CUDA_ARCHITECTURES 75 80 86 90 100 120)
 endif()
 
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/bin)
 
 set_source_files_properties(${ROUTINE}_example.cpp PROPERTIES LANGUAGE CUDA)
 
@@ -44,7 +44,7 @@ add_executable(${ROUTINE}_example)
 
 target_include_directories(${ROUTINE}_example
                            PRIVATE ${CMAKE_CUDA_TOOLKIT_INCLUDE_DIRECTORIES}
-                           ${CMAKE_SOURCE_DIR}/../utils)
+                           ${CMAKE_CURRENT_SOURCE_DIR}/../utils)
 
 target_sources(${ROUTINE}_example
                PRIVATE ${PROJECT_SOURCE_DIR}/${ROUTINE}_example.cpp)

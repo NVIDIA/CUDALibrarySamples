@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2020 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-FileCopyrightText: Copyright (c) 2020-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -80,7 +80,8 @@ int main(int argc, char *argv[]) {
     std::printf("=====\n");
 
     // Normalize the data
-    scaling_kernel<<<1, 128, 0, stream>>>(d_output, element_count, 1./fft_size);
+    scaling_kernel<<<1, 128, 0, stream>>>(d_output, output.size(), 1./fft_size);
+    CUDA_RT_CALL(cudaGetLastError());
 
     // out-of-place Inverse transform
     CUFFT_CALL(cufftExecC2R(planc2r, d_output, d_input));

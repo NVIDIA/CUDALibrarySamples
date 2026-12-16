@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2020 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-FileCopyrightText: Copyright (c) 2020-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -34,6 +34,10 @@ void scaleComplex(cudaLibXtDesc *desc, const float scale, const size_t N, const 
     int device;
     int threads{1024};
 
+    // Restored at the end: the caller's stream belongs to this device
+    int caller_device;
+    CUDA_RT_CALL(cudaGetDevice(&caller_device));
+
     int dimGrid = (N / nGPUs + threads - 1) / threads;
     int dimBlock = threads;
 
@@ -43,6 +47,7 @@ void scaleComplex(cudaLibXtDesc *desc, const float scale, const size_t N, const 
 
         scaling_kernel<<<dimGrid, dimBlock>>>((cufftComplex *)desc->descriptor->data[i],
                                            desc->descriptor->size[i] / sizeof(cufftComplex), scale);
+        CUDA_RT_CALL(cudaGetLastError());
         if (N / nGPUs != desc->descriptor->size[i] / sizeof(cufftComplex)) {
             throw std::runtime_error("ERROR: Wrong data size");
         }
@@ -54,6 +59,8 @@ void scaleComplex(cudaLibXtDesc *desc, const float scale, const size_t N, const 
         CUDA_RT_CALL(cudaSetDevice(device));
         CUDA_RT_CALL(cudaDeviceSynchronize());
     }
+
+    CUDA_RT_CALL(cudaSetDevice(caller_device));
 }
 
 void fill_array(cpudata_t &array) {
@@ -99,6 +106,7 @@ void single(dim_t fft, cpudata_t &h_data_in, cpudata_t &h_data_out) {
     int dimBlock = threads;
     scaling_kernel<<<dimGrid, dimBlock>>>(reinterpret_cast<cufftComplex *>(d_data),
                                        h_data_in.size(), scale);
+    CUDA_RT_CALL(cudaGetLastError());
 
     // Execute the plan_c2r
     CUFFT_CALL(cufftXtExec(plan_c2r, d_data, d_data, CUFFT_INVERSE));
