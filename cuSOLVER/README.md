@@ -44,6 +44,12 @@ This folder demonstrates cuSOLVER APIs usage.
 
     The sample computes approximated rank-k *singular value decomposition*, using 64-bit APIs. See example for detailed description.
 
+##### 64-bit Polar Decomposition example
+
+* [cuSOLVER Xpolar](Xpolar/)
+
+    The sample computes the *polar decomposition* of a matrix, using 64-bit APIs. See example for detailed description.
+
 ##### 64-bit LU Decomposition example
 
 * [cuSOLVER Xgetrf](Xgetrf/)
