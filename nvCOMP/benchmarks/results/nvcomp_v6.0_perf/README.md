@@ -22,7 +22,7 @@
 | nvcomp_version | nvCOMP release under test, e.g. v5.3. |
 | algorithm | Compression algorithm benchmarked (ans, bitcomp, cascaded, crc32, deflate, gdeflate, gzip, lz4, snappy, zstd). |
 | binary | Executable name only (no directory), e.g. benchmark_lz4_chunked. |
-| variant | Binary flavour: chunked, streaming, lossy, cpu, or crc32. |
+| variant | Binary flavour: chunked, streaming, cpu or crc32. |
 | options_cmdline | Exact options passed to the binary (reproducible), with absolute paths removed (-f, --csv and -o are reduced to file names). |
 | dataset | Input file name (last path component of -f). |
 | chunk_size_bytes | Chunk size used when splitting the uncompressed data, in bytes (-p/--chunk_size). |
@@ -91,7 +91,7 @@ Meanings come from each benchmark binary's own `--help` output for this version.
 - `--db` (`--decompress_backend`): Decompression backend to use : Best available (0), HW (1) or CUDA (2). Default is best available. Applies to: deflate, gzip, lz4, snappy.
 - `--min-samples`: Gather at least `<count>` samples per measurement before checking any other stopping criterion besides the timeout. Default is 10 samples. Applies to the most recent `--benchmark`, or all benchmarks if specified before any `--benchmark` arguments. Applies to: ans, bitcomp, bitcomp_cpu, cascaded, deflate, gdeflate, gzip, gzip_streaming, lz4, snappy, zstd.
 - `--throttle-threshold`: Set the GPU throttle threshold as percentage of the device's default clock rate. Default is 75. Set to 0 to disable throttle detection entirely. Applies to: ans, bitcomp, bitcomp_cpu, cascaded, deflate, gdeflate, gzip, gzip_streaming, lz4, snappy, zstd.
-- `--timeout`: Measurements will timeout after `<seconds>` have elapsed. Default is 15 seconds. `<seconds>` is walltime, not accumulated sample time. Applies to: ans, bitcomp, bitcomp_cpu, cascaded, deflate, gdeflate, gzip, gzip_streaming, lz4, snappy, zstd.
+- `--timeout`: Measurements time out after `<seconds>` have elapsed. Default is 15 seconds. `<seconds>` is walltime, not accumulated sample time. Applies to: ans, bitcomp, bitcomp_cpu, cascaded, deflate, gdeflate, gzip, gzip_streaming, lz4, snappy, zstd.
 - `-f` (`--input_file`): The list of inputs files. All files must start with a character other than '-'. Applies to: ans, bitcomp, cascaded, deflate, gdeflate, gzip, lz4, snappy, zstd.
 - `-p` (`--chunk_size`): Chunk size when splitting uncompressed data. Default: 65536. Applies to: ans, bitcomp, cascaded, deflate, gdeflate, gzip, lz4, snappy, zstd.
 - `-x` (`--duplicate_data`): Clone uncompressed chunks multiple times (scale factor, 1x means no duplication). Default: 0. Applies to: ans, bitcomp, cascaded, deflate, gdeflate, gzip, lz4, snappy, zstd.
@@ -117,7 +117,6 @@ Meanings come from each benchmark binary's own `--help` output for this version.
 - `--lossy`: Enable lossy mode (usage: --lossy --fp 16|32|64 --delta d).
 - `-f` (`--input_file`): Input file name.
 - `-t` (`--type`): Data type (usage: [-t type]).
-- `-x` (`--duplicate_data`): Input duplication factor (usage: [-x dup]).
 
 ### `cascaded` options
 

@@ -166,4 +166,4 @@ is a PyTorch file.
 
 ## Entries with no dataset
 
-The CRC32 (checksum) benchmark was done with synthetically generated datasets.
+The checksum benchmarks (CRC32 and CRC64) have no benchmark input file. Both were done with synthetically generated datasets.
